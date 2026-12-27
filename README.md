@@ -1,78 +1,67 @@
 # Sluice
 
-**Paste a link, keep the queue in sight, open the file when it lands.**
+Paste the links you want to download, see the queue with the real file names, then send the whole queue to the system download manager in one tap. Files land in your normal Downloads folder.
 
-![Sluice](screenshot.png)
+**[العربية ↓](#العربية)**
 
-Sluice is a small download queue for Android. It hands the actual transfer to the system download manager — the same engine Chrome and the Play Store use — and shows you what is queued, how far along it is, and where it went. No accounts, no analytics, no third-party libraries.
-
-## Who it is for
-
-- Someone sent you a big file link and you want it downloading in the background, not in a browser tab that dies when you switch apps.
-- You want to see the queue: what is running, what finished, what failed and why.
-- You do not want a "download accelerator" that wants permissions over your whole storage and phones home.
-
-## Install
-
-1. Download `sluice-1.0.0.apk` from the [Releases page](../../releases).
-2. Open it on the phone and allow installing from that source when Android asks.
-3. Install, open, paste a link, tap **Add to queue**.
-
-Requires Android 7.0 (API 24) or newer.
+![Sluice queue screen](docs/screenshot-1.png)
 
 ## What it does
 
-- **Cleans up what you paste:** adds `https://` when it is missing, trims stray punctuation, rejects anything that is not a web address (no `ftp://`, no `file://`).
-- **Names the file** from the URL path, decoding `%20` and similar, trimming very long names while keeping the extension.
-- **Queues it** with the system `DownloadManager`: it keeps downloading with the app closed, survives reboots, shows its own notification, and lands in the phone's public **Downloads** folder.
-- **Shows the queue:** percent, bytes so far, total size, state (queued / running / done / failed with the system's reason code).
-- **Opens** finished files with whatever app handles that type, or **removes** an entry (which also cancels a running download).
+- Cleans every link before it is queued: adds `https://` when you type `example.com/file.pdf`, drops trailing punctuation from a copy-paste, and refuses anything that is not a web address.
+- Shows the file name it will save (taken from the path, query string stripped, decoded, capped at 120 characters with the extension kept) and the host, so you know what you are getting.
+- Removes a single link, or clears the queue, before anything starts.
+- Hands the queue to Android's own download manager, so progress and notifications are the system's, not a background service of ours.
+- No account, no analytics, no history kept after the queue starts.
 
-## Privacy
+## Install
 
-- The app declares `INTERNET` — downloading is the whole point — and it talks only to the address you paste. There is no other endpoint in the code.
-- No analytics, no crash reporting, no accounts, no third-party SDKs.
-- `android:allowBackup="false"`. The queue list is kept in the app's own preferences; the files go to the public Downloads folder where you can find them with any file manager.
+1. Download `sluice-1.1.0.apk` from the [latest release](https://github.com/mkprimestudio/sluice/releases/latest).
+2. Open it on the phone (Android 7.0 / API 24 or newer) and allow installing from this source when Android asks.
+3. Paste a link, add it, download.
 
-## Limits, stated plainly
+The APK is signed with the MK Prime Studio release key, so it installs over the previous version.
 
-- **No pause button.** Android's `DownloadManager` has no programmatic pause/resume: the system decides when to retry, and resumes on its own when the network comes back. An app that offers a pause button on top of it is either lying or re-implementing the whole transfer; Sluice does neither.
-- No segmented/accelerated downloading, no torrents, no media-site ripping, no DRM circumvention. It fetches the URL you give it, the way a browser would.
-- No download folder picker: files land in the public Downloads folder.
-- No history beyond the current queue.
-
-## Build it yourself
-
-Requirements: JDK 17, Android SDK with `build-tools;34.0.0` and `platforms;android-34`.
+## Build from source
 
 ```bash
-./build.sh                                                                 # unsigned
-KS=/path/to/key.jks ALIAS=alias KS_PASS_FILE=/path/to/password ./build.sh  # signed
+git clone https://github.com/mkprimestudio/sluice.git
+cd sluice
+gradle assembleDebug   # Gradle 8.7 + JDK 17
 ```
 
-No Gradle, no AndroidX, no dependency downloads: `aapt2` → `javac` → `d8` → `zipalign` → `apksigner`.
+Kotlin + Jetpack Compose (Material 3). The link rules are plain Java in `app/src/main/java/app/sluice/Links.java`, covered by JVM tests (`gradle test`).
 
-### Tests
+## Changelog
 
-The URL and formatting rules are plain Java (`src/app/sluice/Links.java`), tested on a desktop JVM — 31 checks covering scheme handling, rejected schemes, host validation, name derivation (query strings, fragments, percent-encoding, `+`, root URLs, very long names), byte/percent formatting and state names:
-
-```bash
-javac -d out src/app/sluice/Links.java tests/LinksTest.java
-java -cp out LinksTest
-```
-
-The screen is tested with Robolectric, which starts the real activity and renders the queue with Android's graphics stack:
-
-```bash
-cd uitest && gradle test
-```
-
-## What was and was not tested
-
-- **Tested:** 31 JVM checks on the link and formatting rules; Robolectric starts the activity and renders the queue (the screenshot above is that render).
-- **Checked statically:** manifest (`app.sluice`, versionCode 1, minSdk 24, targetSdk 34, `INTERNET` only), launcher activity, signature (v2 + v3 via `apksigner verify`).
-- **Not tested:** a real download on a physical device — the build machine has no emulator, and `DownloadManager` is a system service that cannot be exercised off-device. The queue UI, the enqueue call and the file naming are the parts to try first on a phone.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT © Mohamed Kamal
+
+---
+
+## العربية
+
+# Sluice — طابور تنزيل
+
+الصق اللينكات اللي عايز تنزّلها، شوف الطابور بأسماء الملفات الحقيقية، وبعدين ابعت الطابور كله لمدير التنزيل بتاع أندرويد بضغطة. الملفات بتنزل في فولدر Downloads العادي.
+
+**المميزات**
+
+- بينضّف كل لينك قبل ما يدخل الطابور: بيضيف `https://` لو كتبت `example.com/file.pdf`، بيشيل علامات الترقيم اللي بتيجي مع النسخ، وبيرفض أي حاجة مش عنوان ويب.
+- بيوريك اسم الملف اللي هيتحفظ (من المسار، من غير query string، مع فك الترميز، وبحد 120 حرف مع الحفاظ على الامتداد) واسم الهوست، فتعرف بتنزّل إيه.
+- تشيل لينك واحد، أو تفضّي الطابور، قبل ما أي حاجة تبدأ.
+- بيسلّم الطابور لمدير التنزيل بتاع أندرويد، فالتقدّم والإشعارات من النظام مش من خدمة بتاعتنا.
+- مفيش حساب، ولا تحليلات، ولا سجل بيفضل بعد ما الطابور يبدأ.
+
+**التثبيت**
+
+1. نزّل `sluice-1.1.0.apk` من [آخر إصدار](https://github.com/mkprimestudio/sluice/releases/latest).
+2. افتحه على أندرويد 7.0 (API 24) أو أحدث، واسمح بالتثبيت من المصدر.
+3. الصق لينك، ضيفه، ونزّل.
+
+**البناء من المصدر:** `gradle assembleDebug` (Gradle 8.7 + JDK 17). قواعد اللينكات في `Links.java` ومغطاة باختبارات.
+
+**الترخيص:** MIT © محمد كمال
